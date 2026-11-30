@@ -36,7 +36,7 @@ For Data Plane :
 | TCP | Inbound | 30000-32767 | NodePort Services† | All |
 | UDP | Inbound | 30000-32767 | NodePort Services† | All |
 
-### Set-up Kubernetes Cluster using bash script :
+### Set-up Kubernetes Cluster using bash script - Calico CNI :
 
    1. Execute the bash script on all 3 Nodes to configure prerequisites of Kubernetes Cluster. [ Script : bash_script_for_node_config.sh ]
    2. Initialize the Control Plane (on Control Node Only) ```sudo kubeadm init --pod-network-cidr=192.168.0.0/16```
@@ -46,4 +46,26 @@ For Data Plane :
    6. Check Cluster Node Status ```kubectl get nodes```
    7. Check Cluster Components Health ```kubectl get pods -A```
    8. Run a Test Deployment to Confirm Functionality ```kubectl create deployment nginx --image=nginx```
+
+### Set-up Kubernetes Cluster using bash script - Cilium CNI :
+
+   1. Execute the bash script on all 3 Nodes to configure prerequisites of Kubernetes Cluster. [ Script : bash_script_for_node_config.sh ]
+   2. Initialize the Control Plane (on Control Node Only) ```sudo kubeadm init --pod-network-cidr=192.168.0.0/16```
+   3. Note the output of Step 2. needed for configuring the Control Node and Joining the Worker Nodes.
+   4. Update GPG Key to install Helm
+      ```
+      curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey | gpg --dearmor | sudo tee /usr/share/keyrings/helm.gpg > /dev/null
+      echo "deb [signed-by=/usr/share/keyrings/helm.gpg] https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
+      ```
+   5. Install Helm ```sudo apt-get install helm --y```
+   6. Add Helm Repository for Cilium
+      ```
+      helm repo add cilium https://helm.cilium.io/
+      helm repo update
+      ```
+   7. Install Cilium CNI ```helm install cilium cilium/cilium   --namespace kube-system   --set kubeProxyReplacement=true   --set cni.enabled=true   --set operator.enabled=true```
+   8. Joining the Worker Nodes should be executed as a Root User. ```sudo kubeadm join <control-plane-internal-ip>:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash>```
+   9. Check Cluster Node Status ```kubectl get nodes```
+   10. Check Cluster Components Health ```kubectl get pods -A```
+   11. Run a Test Deployment to Confirm Functionality ```kubectl create deployment nginx --image=nginx```
 
