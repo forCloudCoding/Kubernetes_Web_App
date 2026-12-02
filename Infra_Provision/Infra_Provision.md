@@ -67,5 +67,19 @@ For Data Plane :
    8. Joining the Worker Nodes should be executed as a Root User. ```sudo kubeadm join <control-plane-internal-ip>:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash>```
    9. Check Cluster Node Status ```kubectl get nodes```
    10. Check Cluster Components Health ```kubectl get pods -A```
-   11. Run a Test Deployment to Confirm Functionality ```kubectl create deployment nginx --image=nginx```
+
+### Create a Test Deployment & verify a working Kubernetes Cluster :
+
+   1. SSH into Control Plane & apply the Nginx Deployment : ```kubectl apply -f nginx_deployment.yaml```
+   2. SSH into Control Plane & apply the Nginx NodePort Service : ```kubectl apply -f nginx_nodeport_service.yaml```
+   3. Verify pods are running (wait until STATUS is Running) : ```kubectl get pods -l app=nginx```
+   4. Verify the service is mapped to port 30080 : ```kubectl get svc nginx-service```
+   5. Configure EC2 Security Group on Worker Nodes. AWS Console --> Security Group --> Inbound Rules --> Add a Custom TCP rule for ```port 30080 from 0.0.0.0/0``` (or your specific IP)
+   6. Test in the browser. Visit ```http://<OUR-EC2-PUBLIC-IP>:30080``` (or run ```curl http://localhost:30080``` directly from the EC2 terminal) to see the default "Welcome to nginx!" page.
+
+### Few more Commands to test Deployment on Kubernetes Cluster :
+
+   1. Scale up. ```kubectl scale deployment nginx-demo --replicas=4```
+   2. Test self-healing. ```kubectl delete pod <pod-name>``` (run kubectl get pods immediately after to watch Kubernetes recreate it automatically)
+   3. Clean up. ```kubectl delete -f nginx_deployment.yaml``` & ```kubectl apply -f nginx_nodeport_service.yaml```
 
